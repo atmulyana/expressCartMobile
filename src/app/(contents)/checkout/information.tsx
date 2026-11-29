@@ -19,12 +19,14 @@ import {
     useLang,
     useNavHelpers,
     useSession,
-    useStyles
+    useStyles,
+    useSubmit,
+    useSubmitPromise,
 } from "@/hooks";
 import { setSession } from "@/hooks/session";
 import { login, logout } from "@/libs/session";
 import baseStyles, { arrayStyle } from "@/styles";
-import type { Customer, SubmitFunction, ValidationValueRef } from '@/types';
+import type { Customer, ValidationValueRef } from '@/types';
 import { email, required } from '@react-input-validator/rules';
 import { emptyArray, emptyString } from "javascript-common";
 import React from 'react';
@@ -37,7 +39,7 @@ export default function CheckoutInformation() {
     const [{countryList}] = useData({
         countryList: emptyArray as string[],
     });
-    const [Form, submit] = useForm();
+    const [Form] = useForm();
     const lang = useLang();
 
     return <Content title={`${lang('Checkout', 1)} - ${lang('Information')}`}>
@@ -46,8 +48,8 @@ export default function CheckoutInformation() {
                 <Form>
                     <ShippingForm
                         countryList={countryList}
-                        footer={<FormFooter submit={submit} />}
-                        header={<FormHeader submit={submit} />}
+                        footer={<FormFooter />}
+                        header={<FormHeader />}
                     />
                 </Form>
             </Box>}
@@ -58,11 +60,7 @@ export default function CheckoutInformation() {
     </Content>;
 }
 
-function FormFooter({
-    submit,
-}: {
-    submit: SubmitFunction,
-}) {
+function FormFooter() {
     const cart = useCart();
     const [createAccount, setCreateAccount] = React.useState(false);
     const lang = useLang();
@@ -70,6 +68,7 @@ function FormFooter({
     const pwdRef = React.useRef<ValidationValueRef<RNTextInput>>(null);
     const session = useSession();
     const styles = useStyles();
+    const submit = useSubmit();
 
     return <>
         <TextInput
@@ -90,10 +89,10 @@ function FormFooter({
                     placeholder={lang('Password')}
                     ref={pwdRef}
                     secureTextEntry
-                    style={baseStyles.flex1}
+                    style={arrayStyle('flex1', 'start')}
                     rules={required.if(() => createAccount)}
                 />
-                <View style={arrayStyle('flex1', 'flexRow', 'ml4')}>
+                <View style={arrayStyle('flex1', 'start', 'flexRow', 'ml4')}>
                     <CheckBox
                         loadingAware
                         onValueChange={createAccount => {
@@ -141,16 +140,14 @@ function FormFooter({
     </>;
 }
 
-function FormHeader({
-    submit,
-}: {
-    submit: SubmitFunction,
-}) {
+function FormHeader() {
     const lang = useLang();
     const session = useSession();
-
+    const submit = useSubmitPromise();
+    
     return session.customerPresent ? (
         <Button
+            loadingAware
             onPress={async () => await logout(submit, lang('Please relogin as the user that you want'))}
             style={arrayStyle('end', 'para8')}
         >

@@ -139,8 +139,8 @@ const baseStyles = StyleSheet.create({
     ml8: {
         marginLeft: 8,
     },
-    mr4: {
-        marginRight: 4,
+    mt4: {
+        marginTop: 4,
     },
 
     navHeader: {

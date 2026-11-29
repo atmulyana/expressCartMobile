@@ -221,14 +221,15 @@ export type Session = {
 };
 
 export type SubmitFunction = (params: HttpUrl | UrlPath | SubmitParams) => void;
+export type SubmitFunctionPromise = (params: HttpUrl | UrlPath | SubmitParams) => Promise<any>;
 export type SubmitParams = {
     data?: {[name: string]: any} | null,
     httpHeaders?: {[name: string]: string},
-    message?: string,
+    message?: string | null,
     onError?: (error: HttpError) => any,
     onSubmitted?: DataReadyCallback,
-    postData?: {[name: string]: any} | null,
-    rejectIfHandled?: string,
+    postData?: {[name: string]: any} | FormData | URLSearchParams | null,
+    rejectIfHandled?: boolean,
     url: HttpUrl | UrlPath,
 };
 

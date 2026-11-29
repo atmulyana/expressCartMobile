@@ -2,7 +2,7 @@
  * https://github.com/atmulyana/expressCartMobile
  */
 import { useMount } from '@/hooks';
-import { useIsLoading } from '@/hooks/contexts/data';
+import { useIsDataReady } from '@/hooks/contexts/data';
 import { useSubmitState } from '@/hooks/contexts/form';
 import { useIsDarkMode } from '@/hooks/styles';
 import { extractImageStyle, extractTextStyle } from '@/libs/style';
@@ -45,9 +45,9 @@ function useIsSubmitting(_?: boolean) {
 }
 
 function useIsStillProcess(notMoreLoading?: boolean) {
-    const isLoading = useIsLoading(notMoreLoading);
+    const isDataReady = useIsDataReady(notMoreLoading);
     const [isSubmitting] = useSubmitState();
-    return isLoading || isSubmitting;
+    return isDataReady || isSubmitting;
 }
 
 export default function ProcessIndicator<
@@ -63,7 +63,7 @@ export default function ProcessIndicator<
     paddingForText?: boolean,
 } & ProcessProps) {
     const useIsProcessing = loadingAware && submittingAware ? useIsStillProcess :
-        loadingAware ? useIsLoading :
+        loadingAware ? useIsDataReady : //** TO BE REVIEWED: `noPartial` parameter is always falsy (considered there is a partial `Content`) **/
         submittingAware ? useIsSubmitting :
         null;
 
@@ -110,7 +110,7 @@ function SkeletonPlaceholder<P extends ChildrenProps>({
             text?: TextStyle,
             view?: ViewStyle,
         } = emptyObject,
-        zIndex = 1;
+        zIndex = 50;
 
         const style2 = (typeof(style) == 'function') ? style(emptyObject) : style;
         if (component === Text || component === TextInput) {

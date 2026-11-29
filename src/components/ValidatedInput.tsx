@@ -47,6 +47,7 @@ export default function ValidatedInput<Props, Instance = unknown>({
     const vars = useRefData(() => {
         const option: ValidationOption<Props, any> = {
             ...validationOptions,
+            //lang,
             name: name?.toString?.(),
             rules: rules ?? (emptyArray as any),
         };
@@ -56,6 +57,7 @@ export default function ValidatedInput<Props, Instance = unknown>({
         };
     });
     vars.option.name = name?.toString?.(); //eslint-disable-line react-hooks/immutability
+    //vars.option.lang = lang; //eslint-disable-line react-hooks/immutability
     if (rules) vars.option.rules = rules; //eslint-disable-line react-hooks/immutability
 
     const updateLang = useEffectEvent(() => {

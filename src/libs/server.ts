@@ -16,7 +16,7 @@ export async function callServer(
     data: any = null,
     headers: {[name: string]: string} = emptyObject
 ) {
-    if (!url.startsWith('http://') && !url.startsWith('https://')) url = serverUrl(url as UrlPath);
+    if (isUrlPath(url)) url = serverUrl(url as UrlPath);
 
     const xhr = new XMLHttpRequest();
     const isJson = () =>

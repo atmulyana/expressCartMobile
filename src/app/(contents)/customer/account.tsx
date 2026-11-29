@@ -5,10 +5,11 @@ import {
     Box,
     Button,
     Content,
+    ContentLink,
     ListContent,
     SubmittingIndicator,
     Text,
-    TwoPane,
+    TwoPane
 } from '@/components';
 import ShippingForm from '@/components/partials/ShippingForm';
 import {
@@ -18,11 +19,10 @@ import {
     useForm,
     useIsDarkMode,
     useLang,
-    useNavHelpers,
     useRefCallback,
     useRefreshing,
     useSession,
-    useStyles,
+    useStyles
 } from '@/hooks';
 import {
     currencySymbol,
@@ -338,11 +338,11 @@ function Orders({
 
 function OrdersEmpty() {
     const lang = useLang();
-    const nav = useNavHelpers();
     const styles = useStyles();
-    return <Text>{lang('There are no orders for this account')}{'. '}
-        <Text onPress={() => nav.goHome()} style={styles.array('textLink', 'txt-successText')}>{lang('Order here')}</Text>
-    </Text>
+    return <Text> 
+        <Text>{lang('There are no orders for this account')}{'. '}</Text>
+        <ContentLink href='/' style={styles.get('txt-success')}>{lang('Order here')}</ContentLink>
+    </Text>;
 }
 
 function OrdersFooter() {

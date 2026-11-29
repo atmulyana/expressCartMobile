@@ -6,10 +6,11 @@ import {
     useLoadData,
     useMount,
     useNavHelpers,
+    useNoData,
     usePathname,
     useRefreshing,
     useSession,
-    useStyles
+    useStyles,
 } from "@/hooks";
 import { setRefresher } from "@/hooks/navigation";
 import { isUrlPath } from "@/libs/server";
@@ -119,19 +120,21 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     
     const urlOrData = url ?? dataSource ?? null;
     const isStaticData = urlOrData !== null && !isUrlPath(urlOrData);
-    const loadData = useLoadData(dataReadyHandler, urlOrData, onDataError);
-    
+    const _loadData = useLoadData(dataReadyHandler, urlOrData, onDataError);
+    const _loadNoData = useNoData();
+    const loadData = noData ? _loadNoData : _loadData;
+
     useMount(() => {
-        if (autoLoad && !noData && isFocused) loadData();
+        if (autoLoad && /*!noData &&*/ isFocused) loadData();
     });
 
     useFocusEffect(
         React.useCallback(
             () => {
-                setRefresher(noData ? null : loadData);
-                if ($data.current === emptyObject && !noData) loadData();
+                if (!partial) setRefresher(noData ? null : loadData);
+                if ($data.current === emptyObject /*&& !noData*/) loadData();
             }, 
-            [loadData, noData]
+            [loadData, noData, partial]
         )
     );
 

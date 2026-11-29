@@ -16,6 +16,7 @@ import {
 import {
     useCart,
     useConfig,
+    useData,
     useEffectEvent,
     useForm,
     useLang,
@@ -29,6 +30,7 @@ import { confirmModal } from '@/libs/alert';
 import { currencySymbol, digitCount, formatAmount } from '@/libs/number-datetime';
 import baseStyles, { arrayStyle } from '@/styles';
 import type { SubmitFunction, TCart, TCartItem } from '@/types';
+import { useIsFocused } from 'expo-router';
 import { noChange, noop } from 'javascript-common';
 import React from 'react';
 import {
@@ -333,12 +335,16 @@ export default function Cart({
     refreshable,
     readOnly,
     showCheckoutButton = true,
+    showClearButton = true,
 }: {
     homeAfterClear?: boolean,
     refreshable?: boolean,
     readOnly?: boolean,
     showCheckoutButton?: boolean,
+    showClearButton?: boolean,
 }) {
+    const [data, isLoading, url, isDataUnset] = useData();
+    const isDisplayed = useIsFocused();
     const lang = useLang();
     const nav = useNavHelpers();
     const [isCartEmpty, setCartEmpty] = React.useState(false);
@@ -353,7 +359,7 @@ export default function Cart({
         submit('/product/emptycart');
     });
     const goHomeIfEmpty = useEffectEvent(() => {
-        if (homeAfterClear) nav.goHome();
+        if (homeAfterClear && isDisplayed) nav.goHome();
     });
     
     React.useEffect(() => {
@@ -373,14 +379,19 @@ export default function Cart({
             <CartContent
                 isSubmitting={isSubmitting}
                 refreshable={refreshable}
-                readOnly={readOnly}
+                readOnly={readOnly ?? data?.cartReadOnly ?? (
+                    url === null //when `ListContent` in `CartContent` updated data using `dataSource` (static data)
+                    || isLoading //still loading data from server
+                    || isDataUnset //data is uninitialized (still not set from server or static `dataSource`)
+                )}
                 setCartEmpty={setCartEmpty}
                 submit={submit}
             />
             <SubmittingIndicator message={`${lang('Clearing cart')}...`} visible={isClearingCart} />
         </Box>
-        <View style={isCartEmpty ? baseStyles.hidden : cartStyles.buttons}>
+        <View style={isCartEmpty || !showCheckoutButton && !showClearButton ? baseStyles.hidden : cartStyles.buttons}>
             {showCheckoutButton && <Button
+                loadingAware
                 submittingAware
                 onPress={() => {
                     nav.closeCart();
@@ -389,7 +400,8 @@ export default function Cart({
             >
                 {lang('Checkout')}
             </Button>}
-            <Button
+            {showClearButton && <Button
+                loadingAware
                 style={styles.get('btn-danger')}
                 submittingAware
                 onPress={() => {
@@ -397,7 +409,7 @@ export default function Cart({
                 }}
             >
                 {lang('Clear cart')}
-            </Button>
+            </Button>}
         </View>
     </Form>;
 }

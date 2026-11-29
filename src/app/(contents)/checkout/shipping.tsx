@@ -46,8 +46,8 @@ export default function CheckoutShipping() {
                     )}
                 </Box>
                 <View style={arrayStyle('flexRow', 'justifyBetween')}>
-                    <Button onPress={() => nav.goto('/checkout/information')}>{lang('Return to information')}</Button>
-                    <Button>{lang('Proceed to payment')}</Button>
+                    <Button loadingAware onPress={() => nav.goto('/checkout/information')}>{lang('Return to information')}</Button>
+                    <Button loadingAware onPress={() => nav.goto('/checkout/payment')}>{lang('Proceed to payment')}</Button>
                 </View>
             </>}
 

@@ -9,13 +9,14 @@ import {
     type StyleProp,
     StyleSheet,
     TextInput,
+    type TextInputProps,
     type TextStyle,
     View,
     type ViewStyle,
 } from 'react-native';
 import ProcessIndicator from './ProcessIndicator';
 
-export type DecorInputProps = Omit<React.ComponentProps<typeof TextInput>, 'multiline'> & {
+export type DecorInputProps = Omit<TextInputProps, 'multiline' | 'value'> & {
     decorStyle?: StyleProp<ViewStyle>,
     Prefix?: Decor,
     Suffix?: Decor,
@@ -29,16 +30,19 @@ export type DecorProps = {
 type Decor = React.ComponentType<DecorProps>;
 
 const defaultStyles = StyleSheet.create({
+    container: {
+        overflow: 'hidden',
+    },
     decorContainer: {
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
     },
 });
 const requiredStyles = StyleSheet.create({
     container: {
         alignItems: 'stretch',
         flexDirection: 'row',
-        overflow: 'hidden',
         padding: 0,
         paddingBottom: 0,
         paddingEnd: 0,
@@ -51,41 +55,57 @@ const requiredStyles = StyleSheet.create({
     },
     decorContainer: {
         flex: 0,
-        maxWidth: '25%',
-        overflow: 'hidden',
+        maxWidth: '30%',
     },
     text: {
-        flexBasis: '50%',
+        flexBasis: '40%',
         flexGrow: 1,
+        flexShrink: 1,
     },
 });
 
 export default function DecoratedTextInput({
+    name,
+    onChangeText,
+    ref,
+    value,
+    ...props
+}: DecorInputProps & Omit<InputProps<TextInput>, 'onValueChange'> & ProcessProps) {
+    const [_value, _onChangeText, _ref] = useFormInputValue<TextInput>(name, value, onChangeText, ref);
+    
+    return <DecoratedTextInputStateless
+        {...props}
+        onChangeText={_onChangeText}
+        ref={_ref}
+        value={_value}
+    />;
+}
+
+export function DecoratedTextInputStateless({
     decorStyle,
     loadingAware,
-    name,
     notMoreLoading,
     onLayout,
-    onChangeText,
     Prefix,
-    ref,
     style,
     submittingAware,
     Suffix,
-    value,
     ...props
-}: DecorInputProps & InputProps<TextInput> & ProcessProps) {
+}: DecorInputProps & Pick<TextInputProps, 'onChangeText' | 'value'> & ProcessProps & React.RefAttributes<TextInput>) {
     //@ts-ignore: makes sure no `multiline`
     delete props.multiline;
     const colors = useColors();
+    const noPrefix = !Prefix;
+    const noSuffix = !Suffix;
     const styles = useStyles();
     const styleProps = React.useMemo(() => {
-        const $tyle = extractTextStyle([styles.textInput, styles.textInputHeight, style]);
+        const $tyle = extractTextStyle([defaultStyles.container, styles.textInput, styles.textInputHeight, style]);
         $tyle.view = Object.assign($tyle.view, requiredStyles.container);
         const decorContainer =  StyleSheet.flatten([
             defaultStyles.decorContainer,
             decorStyle,
-            requiredStyles.decorContainer
+            requiredStyles.decorContainer,
+            noPrefix || noSuffix ? {maxWidth: '60%'} : null,
         ] as StyleProp<ViewStyle>);
         decorContainer.width ??= $tyle.view.height ?? styles.textInputHeight.height;
         if (!decorContainer.width) delete decorContainer.width;
@@ -95,9 +115,7 @@ export default function DecoratedTextInput({
             textInput: [$tyle.text, requiredStyles.text],
             ...$tyle,
         };
-    }, [decorStyle, style, styles]);
-
-    const [_value, _onChangeText, _ref] = useFormInputValue<TextInput>(name, value, onChangeText, ref);
+    }, [decorStyle, noPrefix, noSuffix, style, styles]);
     
     return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
         <View style={styleProps.view} onLayout={onLayout}>
@@ -109,10 +127,7 @@ export default function DecoratedTextInput({
             <TextInput
                 placeholderTextColor={colors.disabled}
                 {...props}
-                onChangeText={_onChangeText}
-                ref={_ref}
                 style={styleProps.textInput}
-                value={_value}
             />
             {Suffix &&
                 <View style={styleProps.decorContainer}>

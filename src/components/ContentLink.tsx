@@ -3,9 +3,10 @@
  */
 import { useNavHelpers } from "@/hooks";
 import { extractTextStyle } from "@/libs/style";
+import baseStyles from "@/styles";
 import type { LinkHref, ProcessProps } from "@/types";
 import React from 'react';
-import { Pressable, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { type GestureResponderEvent, Pressable, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import ProcessIndicator from "./ProcessIndicator";
 import Text from "./Text";
 
@@ -33,34 +34,38 @@ const ContentLink = React.memo(function ContentLink({
     href: LinkHref,
     style?: StyleProp<TextStyle | ViewStyle>,
 } & ProcessProps) {
-    const helpers = useNavHelpers();
+    const isText = typeof(children) == 'string';
+    const nav = useNavHelpers();
+    
+    const handlePress = (ev: GestureResponderEvent) => {
+        let proceed: any = true;
+        if (onPress) proceed = onPress(ev);
+        if (proceed !== false) {
+            if (href.trim() == '/') {
+                if (!nav.isAtHome()) nav.goHome();
+            }
+            else {
+                nav.goto(href);
+            }
+        }
+    };
+
     const styles = React.useMemo(() => {
-        return extractTextStyle([
+        const styles = extractTextStyle([
             defaultStyles.view,
-            typeof(children) == 'string' ? defaultStyles.text : null,
+            isText ? [defaultStyles.text, baseStyles.textLink] : null,
             style
         ]);
-    }, [children, style]);
+        if (isText) styles.text = [styles.view, styles.text] as any;
+        return styles;
+    }, [isText, style]);
+
+    const link = isText 
+        ? <Text onPress={handlePress} style={styles.text}>{children}</Text>
+        : <Pressable {...props} onPress={handlePress} style={styles.view}>{children}</Pressable>;
 
     return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
-        <Pressable
-            {...props}
-            style={styles.view}
-            onPress={ev => {
-                let proceed: any = true;
-                if (onPress) proceed = onPress(ev);
-                if (proceed !== false) {
-                    if (href.trim() == '/') {
-                        if (!helpers.isAtHome()) helpers.goHome();
-                    }
-                    else {
-                        helpers.goto(href);
-                    }
-                }
-            }}
-        >
-            {typeof(children) == 'string' ? <Text style={styles.text}>{children}</Text> : children}
-        </Pressable>
+        {link}
     </ProcessIndicator>;
 });
 export default ContentLink;

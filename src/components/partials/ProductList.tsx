@@ -14,7 +14,7 @@ import {
     useContentWidth,
     useData,
     useForm,
-    useIsLoading,
+    useIsDataReady,
     useLang,
     useNavHelpers,
     useStyles
@@ -222,7 +222,7 @@ const Item = React.memo(function Item({
     const lang = useLang();
     const styles = useStyles();
     const nav = useNavHelpers();
-    const isLoading = useIsLoading();
+    const isLoading = useIsDataReady();
     const [Form, submit] = useForm(async (data) => {
         if (data?.cart) await setCart(data.cart);
     });

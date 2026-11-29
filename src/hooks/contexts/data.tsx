@@ -28,8 +28,9 @@ type NextDataUrl = (prevUrl?: DataUrl) => UrlPath;
 type Loading = boolean | 1;
 
 type Data = Readonly<{
-    snapshot: () => [any, Loading, DataUrl],
-    isLoading: () => Loading,
+    isDataReady: () => Loading,
+    isDataReadyNoPartial: () => Loading,
+    readonly isLoading: Loading,
     readonly isNoMore: boolean,
     readonly isUninitialized: boolean, 
     load: (
@@ -42,25 +43,37 @@ type Data = Readonly<{
         mergeData: MergeData<T>
     ) => Promise<any>,
     setLoading: (isLoading: Loading) => void,
+    snapshot: () => [any, Loading, DataUrl],
     subscribe: (listener: HookListener) => (() => void),
 }>;
 const defaultSnapshot: ReturnType<Data['snapshot']> = [null, false, null];
 const defaultData: Data = {
-    snapshot() {
-        return defaultSnapshot;
-    },
-    isLoading() {
+    isDataReady() {
         return false;
     },
-    isNoMore: false,
-    isUninitialized: true,
+    isDataReadyNoPartial() {
+        return false;
+    },
+    get isLoading() {
+        return false;
+    },
+    get isNoMore() {
+        return false;
+    },
+    get isUninitialized() {
+        return false;
+    },
     load: noop,
     loadMore: noop,
     setLoading: noop,
+    snapshot() {
+        return defaultSnapshot;
+    },
     subscribe: noop,
 };
 
 const DataContext = React.createContext(defaultData);
+const noData = Symbol('no-data');
 const uninitialized = Symbol('uninitialized-data');
 
 function createData(): Data {
@@ -72,7 +85,7 @@ function createData(): Data {
     const listeners = new Set<HookListener>();
     
     function emitChangeEvent(newData: any, newLoading: Loading, newUrl: typeof _url) {
-        if (!Object.is(newData, _data) || !Object.is(newLoading, _isLoading) || _url != newUrl) {
+        if (!Object.is(newData, _data) || !Object.is(newLoading, _isLoading) || !Object.is(newUrl, _url)) {
             _data = newData;
             _isLoading = newLoading;
             _url = newUrl;
@@ -82,7 +95,13 @@ function createData(): Data {
     }
 
     return {
-        isLoading() {
+        isDataReady() {
+            return _isLoading || _data === uninitialized || _url === null;
+        },
+        isDataReadyNoPartial() {
+            return _isLoading || _data === uninitialized;
+        },
+        get isLoading() {
             return _isLoading;
         },
         get isNoMore() {
@@ -98,6 +117,12 @@ function createData(): Data {
             onError: HttpReject
         ) {
             _isNoMore = false;
+
+            if (urlOrData === noData) {
+                emitChangeEvent(noData, false, undefined);
+                return;
+            }
+
             const isUrl = isUrlPath(urlOrData);
             let newUrl = _url;
             emitChangeEvent(_data, true, newUrl);
@@ -200,19 +225,17 @@ function DataObjectProvider({children}: {children: React.ReactNode}) {
 
 export function useData<T = any>(initData?: T) {
     const ctx = React.useContext(DataContext);
-    let data = React.useSyncExternalStore(ctx.subscribe, ctx.snapshot);
-    if (data[0] === uninitialized) data = [initData, data[1], data[2]];
-    return data as [T, Loading, DataUrl];
+    let data = [...React.useSyncExternalStore(ctx.subscribe, ctx.snapshot), false];
+    if (data[0] === uninitialized) data = [initData, data[1], data[2], true];
+    return data as [T, Loading, DataUrl, boolean];
 }
 
-export function useIsDataUnset() {
+export function useIsDataReady(notMore?: boolean, noPartial?: boolean) {
     const ctx = React.useContext(DataContext);
-    return ctx.isUninitialized;
-}
-
-export function useIsLoading(notMore?: boolean) {
-    const ctx = React.useContext(DataContext);
-    const loading = React.useSyncExternalStore(ctx.subscribe, ctx.isLoading);
+    const loading = React.useSyncExternalStore(
+        ctx.subscribe,
+        noPartial ? ctx.isDataReadyNoPartial : ctx.isDataReady
+    );
     if (notMore) return loading !== 1 && !!loading;
     return !!loading;
 }
@@ -241,7 +264,7 @@ export function useLoadMoreData<T>(
     const path = usePathname();
     return React.useCallback(async () => {
         if (
-            ctx.isLoading() //prevent double invocation of `loadMore` (which will use the same URL)
+            ctx.isLoading //prevent double invocation of `loadMore` (which will use the same URL)
             ||
             ctx.isUninitialized //`load` is not yet invoked to initiate data. When the list is not loaded
                 //yet (still empty), `List` component may think to to invoke `loadMore` because the
@@ -261,6 +284,13 @@ export function useLoadMoreData<T>(
         }
         return await ctx.loadMore(_nextUrlOrData, mergeData);
     }, [ctx, nextUrlOrData, mergeData, path]);
+}
+
+export function useNoData() {
+    const ctx = React.useContext(DataContext);
+    return React.useCallback(async () => {
+        return await ctx.load(noData, noop, noop);
+    }, [ctx]);
 }
 
 export function useSetLoading() {
