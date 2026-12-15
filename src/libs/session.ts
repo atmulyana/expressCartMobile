@@ -5,7 +5,7 @@ import { getSession, setSession } from "@/hooks/session";
 import { SubmitFunctionPromise, SubmitParams } from "@/types";
 import { emptyObject, noop } from "javascript-common";
 import { callServer } from "./server";
-import { deleteStoredData, storeData } from "./storage";
+import { deleteStoredData, getStoredData, storeData } from "./storage";
 export { getSession };
 
 export async function login(email: string, password: string) {
@@ -45,5 +45,21 @@ export async function logout(submit?: SubmitFunctionPromise | null, message?: st
 }
 
 export async function relogin() {
-    return true;
+    try {
+        let loginEmail = await getStoredData('email'),
+            loginPassword = await getStoredData('password');
+        if (loginEmail && loginPassword) {
+            await callServer(
+                '/customer/login_action',
+                {loginEmail, loginPassword}
+            );
+            await login(loginEmail, loginPassword);
+            return true;
+        }
+    }
+    catch {
+    }
+
+    await logout(null, null, false); //don't clear the saved login data because we can try to relogin later
+    return false;
 }

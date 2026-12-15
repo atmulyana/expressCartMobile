@@ -54,9 +54,9 @@ import {
 } from 'react-native';
 
 type Data = {
-    countryList: string[],
+    countryList?: string[],
     isNext?: boolean,
-    orders: Order[],
+    orders?: Order[], //will be `undefined` if refreshed when the session is expired because rdirected to '/customer/login'
     page?: number,       
 };
 
@@ -115,12 +115,12 @@ function getOrderKey(order: Order, idx: number)  {
 
 function mergeOrdersData(
     newData: {isNext: boolean, list: Order[], page: number} | null,
-    oldData: Data
+    oldData?: Data,
 ): [Data, boolean, boolean] {
     const data: Data = {
         ...oldData,
         ...newData,
-        orders: [...oldData.orders, ...(newData?.list ?? emptyArray)],
+        orders: [...(oldData?.orders ?? emptyArray), ...(newData?.list ?? emptyArray)],
     }
     return [
         data,
@@ -162,12 +162,12 @@ export default function CustomerAccount() {
         return <Redirect href="/customer/login" />;
     }
 
-    return <Content title={lang('Orders')} onScroll={scrollHandler}>
+    return <Content authenticated title={lang('Orders')} onScroll={orders && scrollHandler}>
         <TwoPane
             left={<Box style={baseStyles.m0}>
                 <Form fragment>
                     <ShippingForm
-                        countryList={countryList}
+                        countryList={countryList ?? emptyArray}
                         footer={submitBtn}
                     />
                 </Form>
@@ -309,7 +309,7 @@ function Orders({
     ref,
 }: {
     isNext?: boolean,
-    orders: Order[],
+    orders?: Order[],
     ref?: React.Ref<ListRef>,
 }) {
     const renderItem = useRefCallback(({item}: {item: Order}) => <OrderItem data={item} />);
@@ -320,14 +320,14 @@ function Orders({
         contentContainerStyle={arrayStyle('list', 'p0')}
         data={orders}
         dataDefault={emptyArray}
-        dataSource={orders}
+        dataSource={orders ?? emptyArray}
         keyExtractor={getOrderKey}
-        ListEmptyComponent={OrdersEmpty}
+        ListEmptyComponent={orders && OrdersEmpty}
         ListHeaderComponent={OrdersHeader}
         ListFooterComponent={OrdersFooter}
         ListFooterComponentStyle={baseStyles.hidden}
         ListFooterComponentStyleLoading={baseStyles.list}
-        mergeData={mergeOrdersData}
+        mergeData={orders && mergeOrdersData}
         nextUrlOrData={isNext ? getNextDataUrl : null}
         partial
         renderItem={renderItem}

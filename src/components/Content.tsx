@@ -4,13 +4,11 @@
 import {
     useEffectEvent,
     useLoadData,
-    useMount,
     useNavHelpers,
     useNoData,
     usePathname,
     useRefreshing,
-    useSession,
-    useStyles,
+    useStyles
 } from "@/hooks";
 import { setRefresher } from "@/hooks/navigation";
 import { isUrlPath } from "@/libs/server";
@@ -29,7 +27,6 @@ console.error = (message, ...optinalParams) => {
     if (typeof(message) == 'string' && message.startsWith('VirtualizedLists should never be nested')) return; 
     _logError(message, ...optinalParams);
 };
-
 
 export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     authenticated = false,
@@ -66,10 +63,9 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     const nav = useNavHelpers();
     const navigation = useNavigation();
     const path = usePathname();
-    const session = useSession();
     const styles = useStyles();
     const [isRefreshing, setRefreshing] = useRefreshing();
-    const $data = React.useRef<any>(emptyObject);
+    const $data = React.useRef<{requested: boolean, content: any}>({requested: false, content: emptyObject});
 
     const setTitle = React.useCallback((newTitle?: string, data?: any) => {
         if (partial) return;
@@ -84,16 +80,17 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
 
     React.useEffect(() => {
         if (typeof(title) != 'function') titleOnChange(title);
-        else if (path) titleOnChange($data.current?.title, $data.current);
+        else if (path) titleOnChange($data.current.content?.title, $data.current.content);
     }, [title, path]);
 
-    const dataReadyHandler: DataReadyCallback = React.useCallback(async (data, newUrl) => {
-        if (!session.customerPresent) { //not logged in
+    const dataReadyHandler: DataReadyCallback = React.useCallback(async (data, newUrl, session) => {
+        if (!session?.customerPresent) { //not logged in
             if (await relogin()) { //succeeds to relogin
                 if (authenticated) { //It must already be redirected to login form at server, so don't continue, just reload data instead
                     setTimeout(() => nav.refresh(), 10);
                     return false;
                 }
+                return true;
             }
             else if (authenticated) { //cannot (re)login but need to login
                 nav.goto('/customer/login'); //show login form
@@ -106,7 +103,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
         }
 
         if (isPlainObject(data)) {
-            $data.current = data;
+            $data.current.content = data;
             let {title: newTitle, ...data2} = data;
             setTitle(newTitle, data);
             data = data2;
@@ -115,7 +112,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
         return await onDataReady(data);
     }, [
         nav, partial, setTitle,
-        session, authenticated, onDataReady
+        authenticated, onDataReady
     ]);
     
     const urlOrData = url ?? dataSource ?? null;
@@ -124,17 +121,20 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     const _loadNoData = useNoData();
     const loadData = noData ? _loadNoData : _loadData;
 
-    useMount(() => {
-        if (autoLoad && /*!noData &&*/ isFocused) loadData();
-    });
+    // useMount(() => {
+    //     if (autoLoad && /*!noData &&*/ isFocused) loadData();
+    // });
 
     useFocusEffect(
         React.useCallback(
             () => {
                 if (!partial) setRefresher(noData ? null : loadData);
-                if ($data.current === emptyObject /*&& !noData*/) loadData();
+                if (autoLoad && !$data.current.requested /*&& !noData*/) {
+                    $data.current.requested = true;
+                    loadData();
+                }
             }, 
-            [loadData, noData, partial]
+            [autoLoad, loadData, noData, partial]
         )
     );
 

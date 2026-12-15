@@ -21,7 +21,7 @@ import {
     useConfig,
     useData,
     useForm,
-    useIsDataReady,
+    useIsUnready,
     useLang,
     useNavHelpers,
     usePaymentConfig,
@@ -265,12 +265,12 @@ function PaymentMethods() {
     const config = useConfig();
     const paymentConfigs = usePaymentConfig();
     const session = useSession();
-    const isDataReady = useIsDataReady();
+    const isDataUnready = useIsUnready();
 
     if (!session.customerPresent) return null;
 
     let gateways = config.paymentGateway;
-    if (gateways.length < 1 && isDataReady) gateways = ['unknown1', 'unknown2', 'unknown3'];
+    if (gateways.length < 1 && isDataUnready) gateways = ['unknown1', 'unknown2', 'unknown3'];
 
     const unknownPaymentConfig: PaymentConfig = {
         buttonText: 'Process Payment',
@@ -279,7 +279,7 @@ function PaymentMethods() {
     return <>{gateways.map(item => {
         let PaymentComponent = (payments as any)[item] as React.ComponentType<{paymentConfig: PaymentConfig}>;
         if (!PaymentComponent || !paymentConfigs[item]) {
-            if (isDataReady) PaymentComponent = PaymentMethodUnknown;
+            if (isDataUnready) PaymentComponent = PaymentMethodUnknown;
             else return null;
         }
         return <Box key={item} style={baseStyles.m0}>

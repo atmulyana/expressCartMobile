@@ -43,7 +43,8 @@ export type Customer = {
 
 export type DataReadyCallback = (
     data: any,
-    newResponseUrl?: UrlPathLocal | false
+    newResponseUrl?: UrlPathLocal | false,
+    session?: Session
 ) => /*Promise<any> |*/ any;
 
 export type DataSource = Exclude<any, UrlPath>;

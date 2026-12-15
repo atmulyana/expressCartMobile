@@ -19,7 +19,7 @@ import React from 'react';
 import { setCart } from '../cart';
 import { setConfig } from '../config';
 import { setMenu } from '../menu';
-import { usePathname } from '../navigation';
+import navHelpers, { usePathname } from '../navigation';
 import { setPaymentConfig } from '../paymentConfig';
 import { useRefMemo } from '../react';
 import { setSession } from '../session';
@@ -28,11 +28,11 @@ type NextDataUrl = (prevUrl?: DataUrl) => UrlPath;
 type Loading = boolean | 1;
 
 type Data = Readonly<{
-    isDataReady: () => Loading,
-    isDataReadyNoPartial: () => Loading,
     readonly isLoading: Loading,
     readonly isNoMore: boolean,
     readonly isUninitialized: boolean, 
+    isUnready: () => Loading,
+    isUnreadyNoPartial: () => Loading,
     load: (
         urlOrData: any,
         onDataReady: DataReadyCallback,
@@ -48,12 +48,6 @@ type Data = Readonly<{
 }>;
 const defaultSnapshot: ReturnType<Data['snapshot']> = [null, false, null];
 const defaultData: Data = {
-    isDataReady() {
-        return false;
-    },
-    isDataReadyNoPartial() {
-        return false;
-    },
     get isLoading() {
         return false;
     },
@@ -61,6 +55,12 @@ const defaultData: Data = {
         return false;
     },
     get isUninitialized() {
+        return false;
+    },
+    isUnready() {
+        return false;
+    },
+    isUnreadyNoPartial() {
         return false;
     },
     load: noop,
@@ -95,12 +95,6 @@ function createData(): Data {
     }
 
     return {
-        isDataReady() {
-            return _isLoading || _data === uninitialized || _url === null;
-        },
-        isDataReadyNoPartial() {
-            return _isLoading || _data === uninitialized;
-        },
         get isLoading() {
             return _isLoading;
         },
@@ -110,7 +104,13 @@ function createData(): Data {
         get isUninitialized() {
             return _data === uninitialized;
         },
-
+        isUnready() {
+            return _isLoading || _data === uninitialized || _url === null;
+        },
+        isUnreadyNoPartial() {
+            return _isLoading || _data === uninitialized;
+        },
+        
         async load(
             urlOrData: any,
             onDataReady: DataReadyCallback,
@@ -123,14 +123,23 @@ function createData(): Data {
                 return;
             }
 
+            const isNotFound = urlOrData == '/+not-found';
             const isUrl = isUrlPath(urlOrData);
             let newUrl = _url;
-            emitChangeEvent(_data, true, newUrl);
-            
             let newData = _data;
-            const promise = isUrl
-                ? callServer(urlOrData as UrlPath)
-                : Promise.resolve(urlOrData); 
+            if (isNotFound) {
+                newData = noData;
+                emitChangeEvent(newData, false, _url);
+            }
+            else {
+                emitChangeEvent(_data, true, _url);
+            }
+            
+            const promise =
+                isNotFound ? Promise.reject({handled: true, status: 404}) :
+                isUrl ? callServer(urlOrData as UrlPath) :
+                urlOrData instanceof Promise ? urlOrData :
+                    Promise.resolve(urlOrData); 
             return await promise
             .then(async data => {
                 newUrl = isUrl ? (urlOrData as UrlPath) : null;
@@ -139,9 +148,10 @@ function createData(): Data {
                     newData = data;
                     return null;
                 }
-                
+
                 newData = $.data;
-                if (await onDataReady($.data, $.newUrl) === false) {
+                const r = await onDataReady($.data, $.newUrl, $.session);
+                if (r === false) {
                     throw {status:-1, handled: true} as HttpError;
                 }
            
@@ -149,7 +159,7 @@ function createData(): Data {
                     if (isPlainObject($.config)) await setConfig($.config);
                     if (isPlainObject($.paymentConfig)) await setPaymentConfig($.paymentConfig);
                     if (isPlainObject($.menu) && Array.isArray($.menu.items)) await setMenu($.menu.items);
-                    await setSession($.session);
+                    if (r !== true) await setSession($.session);
                     await setCart($.cart);
                 }
 
@@ -163,8 +173,14 @@ function createData(): Data {
             })
             .then(showResponseMessage)
             .catch((err: HttpError) => {
-                onError(err);
-                throw err;
+                if (err.status == 404 && !isNotFound) {
+                    err.handled = true;
+                    navHelpers.notFound();
+                }
+                else { 
+                    onError(err);
+                    throw err;
+                }
             })
             .catch(errorHandler);
         },
@@ -230,11 +246,11 @@ export function useData<T = any>(initData?: T) {
     return data as [T, Loading, DataUrl, boolean];
 }
 
-export function useIsDataReady(notMore?: boolean, noPartial?: boolean) {
+export function useIsUnready(notMore?: boolean, noPartial?: boolean) {
     const ctx = React.useContext(DataContext);
     const loading = React.useSyncExternalStore(
         ctx.subscribe,
-        noPartial ? ctx.isDataReadyNoPartial : ctx.isDataReady
+        noPartial ? ctx.isUnreadyNoPartial : ctx.isUnready
     );
     if (notMore) return loading !== 1 && !!loading;
     return !!loading;
@@ -283,7 +299,7 @@ export function useLoadMoreData<T>(
             _nextUrlOrData = nextUrlOrData;
         }
         return await ctx.loadMore(_nextUrlOrData, mergeData);
-    }, [ctx, nextUrlOrData, mergeData, path]);
+    }, [ctx, mergeData, nextUrlOrData, path]);
 }
 
 export function useNoData() {

@@ -36,8 +36,11 @@ export default function PaymentComplete() {
             break;
         case 'Pending':
             if(
-                Array.isArray(config.paymentGateway) && config.paymentGateway.includes('instore')
-                && paymentConfigs && paymentConfigs.instore
+                (
+                    (config.paymentGateway as any) == 'instore'
+                    || Array.isArray(config.paymentGateway) && config.paymentGateway.includes('instore')
+                )
+                && paymentConfigs && paymentConfigs.instore && result.orderPaymentGateway == 'Instore'
             ) {
                 message = paymentConfigs.instore.resultMessage;
             }

@@ -3,11 +3,13 @@
  */
 import { Button, Text } from '@/components';
 import { useEffectEvent, useLang, useRefCallback, useRefMemo, useStyles } from '@/hooks';
+import baseStyles from '@/styles';
 import { PaymentConfig } from '@/types';
-import { type InputRef, type Rules, Validation } from '@react-input-validator/native';
+import { Validation, type InputRef, type Rules } from '@react-input-validator/native';
 import { required, rule } from '@react-input-validator/rules';
 import { emptyString, noop } from 'javascript-common';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 //eslint-disable-next-line import/namespace, import/no-named-as-default, import/no-named-as-default-member
 import CreditCard, { type CCInstance, type CCProps } from 'rn-cc-input';
 
@@ -18,6 +20,13 @@ export type CCRef = {
     invalidMessage: string,
     validator: InputRef | null,
 };
+
+const ccStyles = StyleSheet.create({
+    errorText: {
+        ...baseStyles.para4,
+        marginTop: 0,
+    },
+});
 
 const defaultInputInstance: CCInstance = {
     isValid: false,
@@ -34,6 +43,16 @@ const defaultInputInstance: CCInstance = {
     },
 };
 
+const defaultRef: CCRef = {
+    errMessage: emptyString,
+    input: defaultInputInstance,
+    get inputValue() {
+        return defaultRef.input.value as CCRef['inputValue'];
+    },
+    invalidMessage: 'Invalid Credit Card',
+    validator: null,
+};
+
 export default function CreditCardPayment({
     onSubmit,
     paymentConfig,
@@ -45,15 +64,7 @@ export default function CreditCardPayment({
     const lang = useLang();
     const styles = useStyles();
 
-    const {current: cc} = React.useRef<CCRef>({
-        errMessage: emptyString,
-        input: defaultInputInstance,
-        get inputValue() {
-            return this.input.value; //eslint-disable-line react/no-this-in-sfc
-        },
-        invalidMessage: 'Invalid Credit Card',
-        validator: null,
-    });
+    const {current: cc} = React.useRef<CCRef>(defaultRef);
     cc.invalidMessage = lang('Invalid Credit Card'); //eslint-disable-line react-hooks/refs
     const inputRef = useRefCallback((comp: CCInstance | null) => {cc.input = comp ?? defaultInputInstance}),
           inputValue = useRefCallback(() => cc.input?.value),
@@ -100,7 +111,7 @@ export default function CreditCardPayment({
             validator={validatorRef2}
         />
         <Validation
-            errorTextStyle={styles.para4}
+            errorTextStyle={ccStyles.errorText}
             lang={lang}
             ref={validatorRef}
             rules={rules}

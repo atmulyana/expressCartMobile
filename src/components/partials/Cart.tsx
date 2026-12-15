@@ -300,7 +300,7 @@ const CartContent = React.memo(function CartContent({
         ListFooterComponent={itemIds.length > 0 ? CartListFooter : null}
         ListFooterComponentStyle={null}
         ListFooterComponentStyleLoading={null}
-        partial={!refreshable}
+        partial
         renderItem={renderItem}
         url={refreshable ? '/checkout/cartdata' : undefined}
     />;

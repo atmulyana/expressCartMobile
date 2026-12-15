@@ -2,7 +2,7 @@
  * https://github.com/atmulyana/expressCartMobile
  */
 import { useMount } from '@/hooks';
-import { useIsDataReady } from '@/hooks/contexts/data';
+import { useIsUnready } from '@/hooks/contexts/data';
 import { useSubmitState } from '@/hooks/contexts/form';
 import { useIsDarkMode } from '@/hooks/styles';
 import { extractImageStyle, extractTextStyle } from '@/libs/style';
@@ -45,9 +45,9 @@ function useIsSubmitting(_?: boolean) {
 }
 
 function useIsStillProcess(notMoreLoading?: boolean) {
-    const isDataReady = useIsDataReady(notMoreLoading);
+    const isUnready = useIsUnready(notMoreLoading);
     const [isSubmitting] = useSubmitState();
-    return isDataReady || isSubmitting;
+    return isUnready || isSubmitting;
 }
 
 export default function ProcessIndicator<
@@ -63,7 +63,7 @@ export default function ProcessIndicator<
     paddingForText?: boolean,
 } & ProcessProps) {
     const useIsProcessing = loadingAware && submittingAware ? useIsStillProcess :
-        loadingAware ? useIsDataReady : //** TO BE REVIEWED: `noPartial` parameter is always falsy (considered there is a partial `Content`) **/
+        loadingAware ? useIsUnready : //** TO BE REVIEWED: `noPartial` parameter is always falsy (considered there is a partial `Content`) **/
         submittingAware ? useIsSubmitting :
         null;
 

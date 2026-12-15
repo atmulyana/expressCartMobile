@@ -63,6 +63,10 @@ const helpers = {
         const state = $navRoot.getState();
         return state.index == 0 && state.routes[0].name == 'index';
     },
+    notFound(replace = true) {
+        if (replace) router.replace('/+not-found');
+        else router.push('/+not-found');
+    },
     openCart() {
         $navRoot.dispatch(DrawerActions.openDrawer());
     },
@@ -71,3 +75,4 @@ const helpers = {
         reload();
     },
 };
+export default helpers;

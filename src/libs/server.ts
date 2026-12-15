@@ -208,7 +208,7 @@ export function decomposeData(data: any) {
                 customerLastname,
                 customerPhone,
                 customerPostcode,
-                customerPresent,
+                customerPresent: !!customerPresent,
                 customerState,
             },
         }

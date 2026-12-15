@@ -15,9 +15,7 @@ export default function CustomerLogin() {
     const [password, setPassword] = React.useState(emptyString);
    
     const formWidth = useCorrectWidth(300);
-    const [Form, submit] = useForm(async () => {
-        await login(loginEmail, password);
-    });
+    const [Form, submit] = useForm();
     const lang = useLang();
     const session = useSession();
     const styles = useStyles();
@@ -68,6 +66,9 @@ export default function CustomerLogin() {
                     submit({
                         url: '/customer/login_action',
                         message: lang('Logging in') + '...',
+                        onSubmitted: async () => {
+                            await login(loginEmail, password);
+                        },
                     });
                 }}
             >{lang("Sign in")}</Button>
