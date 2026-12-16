@@ -75,6 +75,7 @@ const defaultData: Data = {
 const DataContext = React.createContext(defaultData);
 const noData = Symbol('no-data');
 const uninitialized = Symbol('uninitialized-data');
+const uninitializedFailed = Symbol('uninitialized-failed-data');
 
 function createData(): Data {
     let _data: any = uninitialized;
@@ -102,13 +103,13 @@ function createData(): Data {
             return _isNoMore;
         },
         get isUninitialized() {
-            return _data === uninitialized;
+            return _data === uninitialized || _data === uninitializedFailed;
         },
         isUnready() {
-            return _isLoading || _data === uninitialized || _url === null;
+            return _isLoading || _data === uninitialized || _data === uninitializedFailed || _url === null;
         },
         isUnreadyNoPartial() {
-            return _isLoading || _data === uninitialized;
+            return _isLoading || _data === uninitialized || _data === uninitializedFailed;
         },
         
         async load(
@@ -168,10 +169,16 @@ function createData(): Data {
                     messageType: $.messageType,
                 };
             })
+            .then(
+                showResponseMessage,
+                err => {
+                    if (_data === uninitialized) newData = uninitializedFailed;
+                    throw err;
+                } 
+            )
             .finally(() => {
                 emitChangeEvent(newData, false, newUrl);
             })
-            .then(showResponseMessage)
             .catch((err: HttpError) => {
                 if (err.status == 404 && !isNotFound) {
                     err.handled = true;
@@ -239,10 +246,16 @@ function DataObjectProvider({children}: {children: React.ReactNode}) {
     </DataContext.Provider>;
 }
 
-export function useData<T = any>(initData?: T) {
+export function useData<T = any>(initData?: T, failedData?: T) {
     const ctx = React.useContext(DataContext);
     let data = [...React.useSyncExternalStore(ctx.subscribe, ctx.snapshot), false];
     if (data[0] === uninitialized) data = [initData, data[1], data[2], true];
+    else if (data[0] === uninitializedFailed) data = [
+        failedData === undefined || data[1] === true ? initData : failedData,
+        data[1],
+        data[2],
+        true
+    ];
     return data as [T, Loading, DataUrl, boolean];
 }
 

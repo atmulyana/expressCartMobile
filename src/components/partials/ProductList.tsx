@@ -48,6 +48,9 @@ const dummyProduct: ProductItem = {
     productImage: emptyString as UrlPathLocal,
 };
 
+const failedData = {
+    results: emptyArray,
+};
 const initData = {
     results: [
         dummyProduct,
@@ -62,7 +65,7 @@ export default function ProductList() {
     const cntWidth = useContentWidth();
     const [{results = emptyArray}] = useData<{
         results: ProductItem[],
-    }>(initData);
+    }>(initData, failedData);
     // const [isRefreshing] = useRefreshing();
     const styles = useStyles();
 
