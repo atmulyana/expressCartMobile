@@ -91,7 +91,7 @@ export type InputValueRef<Value> = {
 
 export type LinkHref = RelativePathString | UrlPathLocal;
 
-export type { ListRef } from '@/components/ListContent';
+export type { ListContentRef } from '@/components/ListContent';
 
 export type MenuItem = {
     title: string,
@@ -156,6 +156,7 @@ export type PaymentConfigs = {
 export type ProcessProps = {
     loadingAware?: boolean,
     notMoreLoading?: boolean,
+    partial?: boolean | 'only',
     submittingAware?: boolean,
 }
 
@@ -248,7 +249,7 @@ export type TCart = {
 
 export type TCartItem = {
     title: string,
-    link: `/product/${string}`,
+    link: `/${string}`,
     productComment?: string,
     productId: string,
     productImage: UrlPath,

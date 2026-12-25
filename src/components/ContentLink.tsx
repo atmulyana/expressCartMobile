@@ -26,6 +26,7 @@ const ContentLink = React.memo(function ContentLink({
     loadingAware,
     notMoreLoading,
     onPress,
+    partial,
     style,
     submittingAware,
     ...props
@@ -64,7 +65,7 @@ const ContentLink = React.memo(function ContentLink({
         ? <Text onPress={handlePress} style={styles.text}>{children}</Text>
         : <Pressable {...props} onPress={handlePress} style={styles.view}>{children}</Pressable>;
 
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         {link}
     </ProcessIndicator>;
 });

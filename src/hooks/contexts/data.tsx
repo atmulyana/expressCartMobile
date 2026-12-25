@@ -32,11 +32,10 @@ type Data = Readonly<{
     readonly isNoMore: boolean,
     readonly isUninitialized: boolean, 
     isUnready: () => Loading,
-    isUnreadyNoPartial: () => Loading,
     load: (
         urlOrData: any,
         onDataReady: DataReadyCallback,
-        onError: HttpReject
+        onError: HttpReject,
     ) => Promise<any>,
     loadMore: <T>(
         nextUrlOrData: NotFunc<T> | NextDataUrl,
@@ -60,9 +59,6 @@ const defaultData: Data = {
     isUnready() {
         return false;
     },
-    isUnreadyNoPartial() {
-        return false;
-    },
     load: noop,
     loadMore: noop,
     setLoading: noop,
@@ -72,7 +68,9 @@ const defaultData: Data = {
     subscribe: noop,
 };
 
-const DataContext = React.createContext(defaultData);
+const DataContext = React.createContext<Data>(defaultData);
+const DataContextPartial = React.createContext<Data | null>(null);
+const isFalse = () => false;
 const noData = Symbol('no-data');
 const uninitialized = Symbol('uninitialized-data');
 const uninitializedFailed = Symbol('uninitialized-failed-data');
@@ -106,16 +104,13 @@ function createData(): Data {
             return _data === uninitialized || _data === uninitializedFailed;
         },
         isUnready() {
-            return _isLoading || _data === uninitialized || _data === uninitializedFailed || _url === null;
-        },
-        isUnreadyNoPartial() {
             return _isLoading || _data === uninitialized || _data === uninitializedFailed;
         },
         
         async load(
             urlOrData: any,
             onDataReady: DataReadyCallback,
-            onError: HttpReject
+            onError: HttpReject,
         ) {
             _isNoMore = false;
 
@@ -129,8 +124,7 @@ function createData(): Data {
             let newUrl = _url;
             let newData = _data;
             if (isNotFound) {
-                newData = noData;
-                emitChangeEvent(newData, false, _url);
+                emitChangeEvent(noData, false, newUrl);
             }
             else {
                 emitChangeEvent(_data, true, _url);
@@ -139,17 +133,17 @@ function createData(): Data {
             const promise =
                 isNotFound ? Promise.reject({handled: true, status: 404}) :
                 isUrl ? callServer(urlOrData as UrlPath) :
-                urlOrData instanceof Promise ? urlOrData :
+                //urlOrData instanceof Promise ? urlOrData :
                     Promise.resolve(urlOrData); 
             return await promise
             .then(async data => {
                 newUrl = isUrl ? (urlOrData as UrlPath) : null;
-                const $ = decomposeData(data)
+                const $ = decomposeData(data);
                 if ($ === false) {
                     newData = data;
                     return null;
                 }
-
+                
                 newData = $.data;
                 const r = await onDataReady($.data, $.newUrl, $.session);
                 if (r === false) {
@@ -172,7 +166,8 @@ function createData(): Data {
             .then(
                 showResponseMessage,
                 err => {
-                    if (_data === uninitialized) newData = uninitializedFailed;
+                    if (isNotFound) newData = noData;
+                    else if (_data === uninitialized) newData = uninitializedFailed;
                     throw err;
                 } 
             )
@@ -239,6 +234,7 @@ function createData(): Data {
         },
     };
 }
+
 function DataObjectProvider({children}: {children: React.ReactNode}) {
     const state = useRefMemo(createData);
     return <DataContext.Provider value={state}>
@@ -246,8 +242,67 @@ function DataObjectProvider({children}: {children: React.ReactNode}) {
     </DataContext.Provider>;
 }
 
-export function useData<T = any>(initData?: T, failedData?: T) {
-    const ctx = React.useContext(DataContext);
+function DataObjectProviderPartial({children}: {children: React.ReactNode}) {
+    const state = useRefMemo(createData);
+    return <DataContextPartial.Provider value={state}>
+        {children}
+    </DataContextPartial.Provider>;
+}
+
+export function DataProvider({children}: {children: React.ReactNode}) {
+    return <RefreshProvider>
+        <DataObjectProvider>
+            {children}
+        </DataObjectProvider>
+    </RefreshProvider>;
+}
+
+export function DataProviderPartial({children}: {children: React.ReactNode}) {
+    return <RefreshProvider Context={RefreshContextPartial}>
+        <DataObjectProviderPartial>
+            {children}
+        </DataObjectProviderPartial>
+    </RefreshProvider>;
+}
+
+type RefreshState = [
+    boolean,
+    (refreshing: boolean | ((r: boolean) => boolean)) => void,
+];
+const RefreshContext = React.createContext<RefreshState>([false, noop]);
+const RefreshContextPartial = React.createContext<RefreshState>([false, noop]);
+
+function RefreshProvider({
+    children,
+    Context = RefreshContext,
+}: {
+    children: React.ReactNode,
+    Context?: React.Context<RefreshState>,
+}) {
+    let setState: (
+        state: RefreshState | ((s: RefreshState) => RefreshState)
+    ) => void;
+    let state: RefreshState;
+    [state, setState] = React.useState<RefreshState>([
+        false,
+        r => {
+            setState(state => {
+                if (typeof(r) == 'function') r = r(state[0]);
+                return r == state[0]
+                    ? state
+                    : [r, state[1]];
+            });
+        }
+    ]);
+    return <Context.Provider value={state}>
+        {children}
+    </Context.Provider>;
+}
+
+export function useData<T = any>(initData?: T, failedData?: T, usePartial = true) {
+    let ctx = React.useContext(DataContext);
+    const ctxPart = React.useContext(DataContextPartial);
+    if (ctxPart && usePartial) ctx = ctxPart;
     let data = [...React.useSyncExternalStore(ctx.subscribe, ctx.snapshot), false];
     if (data[0] === uninitialized) data = [initData, data[1], data[2], true];
     else if (data[0] === uninitializedFailed) data = [
@@ -259,12 +314,26 @@ export function useData<T = any>(initData?: T, failedData?: T) {
     return data as [T, Loading, DataUrl, boolean];
 }
 
-export function useIsUnready(notMore?: boolean, noPartial?: boolean) {
+export function useIsPartial() {
+    const ctxPart = React.useContext(DataContextPartial);
+    return ctxPart != null;
+}
+
+export function useIsUnready(notMore?: boolean, usePartial = true) {
     const ctx = React.useContext(DataContext);
-    const loading = React.useSyncExternalStore(
-        ctx.subscribe,
-        noPartial ? ctx.isUnreadyNoPartial : ctx.isUnready
-    );
+    const ctxPart = React.useContext(DataContextPartial);
+    let loading = React.useSyncExternalStore(ctx.subscribe, ctx.isUnready);
+    const loadingPart = React.useSyncExternalStore(ctxPart?.subscribe ?? noop, ctxPart?.isUnready ?? isFalse);
+    if (usePartial) {
+        loading = loading === 1 || loadingPart === 1 ? 1 : (loading || loadingPart);
+    }
+    if (notMore) return loading !== 1 && !!loading;
+    return !!loading;
+}
+
+export function useIsUnreadyPartial(notMore?: boolean) {
+    const ctxPart = React.useContext(DataContextPartial);
+    const loading = React.useSyncExternalStore(ctxPart?.subscribe ?? noop, ctxPart?.isUnready ?? isFalse);
     if (notMore) return loading !== 1 && !!loading;
     return !!loading;
 }
@@ -274,7 +343,9 @@ export function useLoadData(
     urlOrData: any = null,
     errorCallback: HttpReject = noop,
 ) {
-    const ctx = React.useContext(DataContext);
+    let ctx = React.useContext(DataContext);
+    const ctxPart = React.useContext(DataContextPartial);
+    if (ctxPart) ctx = ctxPart;
     const path = usePathname();
     urlOrData ??= path;
     return React.useCallback(async () => {
@@ -289,7 +360,9 @@ export function useLoadMoreData<T>(
     nextUrlOrData: NotFunc<T> | GetNextDataUrl = noop,
     mergeData: MergeData<T> = _mergeData<T>,
 ) {
-    const ctx = React.useContext(DataContext);
+    let ctx = React.useContext(DataContext);
+    const ctxPart = React.useContext(DataContextPartial);
+    if (ctxPart) ctx = ctxPart;
     const path = usePathname();
     return React.useCallback(async () => {
         if (
@@ -316,52 +389,27 @@ export function useLoadMoreData<T>(
 }
 
 export function useNoData() {
-    const ctx = React.useContext(DataContext);
+    let ctx = React.useContext(DataContext);
+    const ctxPart = React.useContext(DataContextPartial);
+    if (ctxPart) ctx = ctxPart;
     return React.useCallback(async () => {
         return await ctx.load(noData, noop, noop);
     }, [ctx]);
 }
 
-export function useSetLoading() {
-    return React.useContext(DataContext).setLoading;
+export function useRefreshing(usePartial = true) {
+    const ctx: RefreshState = [...React.useContext(RefreshContext)];
+    const ctxPart = React.useContext(RefreshContextPartial);
+    if (ctxPart[1] !== noop && usePartial) {
+        ctx[0] ||= ctxPart[0];
+        ctx[1] = ctxPart[1];
+    }
+    return ctx;
 }
 
-type RefreshState = [
-    boolean,
-    (refreshing: boolean | ((r: boolean) => boolean)) => void,
-];
-const RefreshContext = React.createContext<RefreshState>([false, noop]);
-
-function RefreshProvider({children}: {children: React.ReactNode}) {
-    let setState: (
-        state: RefreshState | ((s: RefreshState) => RefreshState)
-    ) => void = noop;
-    let state: RefreshState;
-    [state, setState] = React.useState<RefreshState>([
-        false,
-        r => {
-            setState(state => {
-                if (typeof(r) == 'function') r = r(state[0]);
-                return r == state[0]
-                    ? state
-                    : [r, state[1]];
-            });
-        }
-    ]);
-    return <RefreshContext.Provider value={state}>
-        {children}
-    </RefreshContext.Provider>;
-}
-
-export function useRefreshing() {
-    return React.useContext(RefreshContext);
-}
-
-
-export function DataProvider({children}: {children: React.ReactNode}) {
-    return <RefreshProvider>
-        <DataObjectProvider>
-            {children}
-        </DataObjectProvider>
-    </RefreshProvider>;
+export function useSetLoading(usePartial = true) {
+    let fn = React.useContext(DataContext).setLoading;
+    const ctxPart = React.useContext(DataContextPartial);
+    if (ctxPart && usePartial) fn = ctxPart.setLoading;
+    return fn;
 }

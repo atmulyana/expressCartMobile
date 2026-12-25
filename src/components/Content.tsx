@@ -3,6 +3,7 @@
  */
 import {
     useEffectEvent,
+    useIsPartial,
     useLoadData,
     useNavHelpers,
     useNoData,
@@ -14,11 +15,15 @@ import { setRefresher } from "@/hooks/navigation";
 import { isUrlPath } from "@/libs/server";
 import { relogin } from "@/libs/session";
 import type { DataReadyCallback, DataSource, HttpReject, UrlPath } from '@/types';
-import { useFocusEffect, useIsFocused, useNavigation } from "expo-router";
+import { useIsFocused, useNavigation } from "expo-router";
 import { emptyObject, emptyString, isPlainObject, noop } from "javascript-common";
 import React from 'react';
 import { RefreshControl, ScrollView, type ScrollViewProps } from "react-native";
+import { extRefCallback } from 'reactjs-common';
 
+export type ContentRef = {
+    loadData: () => Promise<any>,
+};
 
 /*** We do really need VirtualizedList (FlatList) inside ScrollView */
 //LogBox.ignoreLogs(['VirtualizedLists should never be nested']); //NOT working
@@ -37,7 +42,6 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     noData = false,
     onDataError,
     onDataReady = noop,
-    partial = dataSource !== undefined && dataSource !== null,
     ref,
     //@ts-expect-error
     Scroller = ScrollView,
@@ -53,8 +57,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     noData?: boolean,
     onDataError?: HttpReject,
     onDataReady?: (data: any, silent?: boolean) => any,
-    partial?: boolean,
-    ref?: React.Ref<React.ComponentType<P>>,
+    ref?: React.Ref<React.ComponentType<P> & ContentRef>,
     Scroller?: React.ComponentType<P>,
     title?: string | ((newTitle: string, data: any, url: UrlPath) => string),
     url?: UrlPath,
@@ -62,6 +65,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     const isFocused = useIsFocused();
     const nav = useNavHelpers();
     const navigation = useNavigation();
+    const partial = useIsPartial();
     const path = usePathname();
     const styles = useStyles();
     const [isRefreshing, setRefreshing] = useRefreshing();
@@ -125,18 +129,21 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     //     if (autoLoad && /*!noData &&*/ isFocused) loadData();
     // });
 
-    useFocusEffect(
-        React.useCallback(
-            () => {
-                if (!partial) setRefresher(noData ? null : loadData);
-                if (autoLoad && !$data.current.requested /*&& !noData*/) {
-                    $data.current.requested = true;
-                    loadData();
-                }
-            }, 
-            [autoLoad, loadData, noData, partial]
-        )
-    );
+    const load = useEffectEvent(() => {
+        if (isFocused) {
+            if (!partial) setRefresher(noData ? null : loadData);
+            if (autoLoad /*&& !noData*/) {
+                $data.current.requested = true;
+                loadData();
+            }
+        }
+    });
+    React.useEffect(() => {
+        if ($data.current.requested) load();
+    }, [loadData])
+    React.useEffect(() => {
+        if (!$data.current.requested) load();
+    }, [isFocused]);
 
     const styleProps = React.useMemo(() => {
         return {
@@ -151,6 +158,14 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
         } as P;
     }, [contentContainerStyle, style, styles]);
 
+    const refCallback = React.useMemo(() =>
+        extRefCallback<React.ComponentType<P>, ContentRef>(
+            ref,
+            {loadData},
+        ),
+        [ref, loadData]
+    );
+
     return <>
         {/* <Stack.Screen
             dangerouslySingular={() => path}
@@ -161,7 +176,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
         <Scroller 
             contentInsetAdjustmentBehavior="automatic"
             nestedScrollEnabled={true}
-            ref={ref}
+            ref={refCallback}
             refreshControl={noData || isStaticData ? null : (
                 <RefreshControl
                     refreshing={isRefreshing}
@@ -173,6 +188,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
                     }}
                 />
             )}
+            removeClippedSubviews={false}
             {...scrollerProps}
             {...styleProps}
         >

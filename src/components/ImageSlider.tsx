@@ -12,10 +12,11 @@ import ProcessIndicator from './ProcessIndicator';
 const ImageSlider = React.memo(function ImageSlider({
     loadingAware,
     notMoreLoading,
+    partial,
     submittingAware,
     ...props
 }: Omit<ImageSliderProp, 'baseSrc' | 'noImage'> & ProcessProps) {
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <RNImageSlider
             {...props}
             baseSrc={serverUrl('/')}

@@ -12,6 +12,7 @@ export const imagePlaceholder = NoImage;
 export default function Image({
     loadingAware,
     notMoreLoading,
+    partial,
     ref,
     submittingAware,
     source,
@@ -23,7 +24,7 @@ export default function Image({
     ref?: React.Ref<ImageInstance>,
     uri?: UrlPath,
 }) {
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <FlexImage
             {...props}
             ref={ref}

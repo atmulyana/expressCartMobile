@@ -29,6 +29,7 @@ export default function Button({
     disabled,
     loadingAware,
     notMoreLoading,
+    partial,
     pressedStyle = defaultPressedStyle,
     submittingAware,
     ...props
@@ -76,6 +77,7 @@ export default function Button({
         loadingAware={loadingAware}
         notMoreLoading={notMoreLoading}
         paddingForText={false}
+        partial={partial}
         submittingAware={submittingAware}
     >
         <Pressable {...props} disabled={disabled} style={viewStyle}>{

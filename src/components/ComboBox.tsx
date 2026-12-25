@@ -25,6 +25,7 @@ const Input = React.forwardRef(function Input<T = ItemValue>(
     {
         loadingAware,
         notMoreLoading,
+        partial,
         style,
         submittingAware,
         value,
@@ -38,7 +39,7 @@ const Input = React.forwardRef(function Input<T = ItemValue>(
     }, [style, styles]);
 
     const SelectT = Select as SelectType<T>;
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <SelectT {...props} ref={ref} selectedValue={value} style={styleProp} />
     </ProcessIndicator>;
 }) as <T = ItemValue>(props: ComboProps<T> & React.RefAttributes<SelectRef>) => React.ReactNode;

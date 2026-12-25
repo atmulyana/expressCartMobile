@@ -86,6 +86,7 @@ export function DecoratedTextInputStateless({
     loadingAware,
     notMoreLoading,
     onLayout,
+    partial,
     Prefix,
     style,
     submittingAware,
@@ -117,7 +118,7 @@ export function DecoratedTextInputStateless({
         };
     }, [decorStyle, noPrefix, noSuffix, style, styles]);
     
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <View style={styleProps.view} onLayout={onLayout}>
             {Prefix &&
                 <View style={styleProps.decorContainer}>

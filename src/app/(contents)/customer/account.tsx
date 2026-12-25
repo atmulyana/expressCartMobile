@@ -6,7 +6,7 @@ import {
     Button,
     Content,
     ContentLink,
-    ListContent,
+    ListContentPartial,
     SubmittingIndicator,
     Text,
     TwoPane
@@ -33,7 +33,7 @@ import { getStatusColor } from '@/libs/style';
 import baseStyles, { arrayStyle, contentPadding } from '@/styles';
 import type {
     DataUrl,
-    ListRef,
+    ListContentRef,
     Order,
     TCartItem
 } from '@/types';
@@ -54,10 +54,10 @@ import {
 } from 'react-native';
 
 type Data = {
-    countryList?: string[],
+    countryList?: string[], //will be `undefined` if refreshed when the session is expired because rdirected to '/customer/login'
     isNext?: boolean,
-    orders?: Order[], //will be `undefined` if refreshed when the session is expired because rdirected to '/customer/login'
-    page?: number,       
+    orders?: Order[],
+    //page?: number,       
 };
 
 const accStyles = StyleSheet.create({
@@ -114,16 +114,11 @@ function getOrderKey(order: Order, idx: number)  {
 }
 
 function mergeOrdersData(
-    newData: {isNext: boolean, list: Order[], page: number} | null,
-    oldData?: Data,
-): [Data, boolean, boolean] {
-    const data: Data = {
-        ...oldData,
-        ...newData,
-        orders: [...(oldData?.orders ?? emptyArray), ...(newData?.list ?? emptyArray)],
-    }
+    newData: {isNext: boolean, list: Order[]} | null,
+    oldData?: Order[],
+): [Order[], boolean, boolean] {
     return [
-        data,
+        [...(oldData ?? emptyArray), ...(newData?.list ?? emptyArray)],
         newData?.isNext ?? false,
         false,
     ];
@@ -132,11 +127,11 @@ function mergeOrdersData(
 export default function CustomerAccount() {
     const [{countryList, isNext, orders}] = useData<Data>({
         countryList: emptyArray,
-        orders: emptyArray,
+        //orders: emptyArray,
     });
     const lang = useLang();
     const [Form, submit, isSubmitting] = useForm();
-    const ordersRef = React.useRef<ListRef>(null);
+    const ordersRef = React.useRef<ListContentRef>(null);
     const session = useSession();
 
     const submitBtn = React.useMemo(() => {
@@ -310,26 +305,24 @@ function Orders({
 }: {
     isNext?: boolean,
     orders?: Order[],
-    ref?: React.Ref<ListRef>,
+    ref?: React.Ref<ListContentRef>,
 }) {
     const renderItem = useRefCallback(({item}: {item: Order}) => <OrderItem data={item} />);
     
-    const OrdersComp = ListContent<Order>;
+    const OrdersComp = ListContentPartial<Order>;
     return <OrdersComp
-        autoLoad={false}
         contentContainerStyle={arrayStyle('list', 'p0')}
-        data={orders}
         dataDefault={emptyArray}
         dataSource={orders ?? emptyArray}
         keyExtractor={getOrderKey}
         ListEmptyComponent={orders && OrdersEmpty}
         ListHeaderComponent={OrdersHeader}
         ListFooterComponent={OrdersFooter}
-        ListFooterComponentStyle={baseStyles.hidden}
+        ListFooterComponentStyle={orders ? baseStyles.hidden : baseStyles.list}
         ListFooterComponentStyleLoading={baseStyles.list}
         mergeData={orders && mergeOrdersData}
         nextUrlOrData={isNext ? getNextDataUrl : null}
-        partial
+        onEndReached={null}
         renderItem={renderItem}
         ref={ref}
         style={baseStyles.flexGrow}

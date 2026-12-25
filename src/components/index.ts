@@ -12,6 +12,7 @@ export { default as Image } from './Image';
 export { default as ImageSlider } from './ImageSlider';
 export { default as IntegerSpinner } from './IntegerSpinner';
 export { default as ListContent } from './ListContent';
+export { default as ListContentPartial } from './ListContentPartial';
 export { default as Notification } from './Notification';
 export { default as Modal } from './partials/Modal';
 export { default as ProcessIndicator } from './ProcessIndicator';

@@ -5,7 +5,9 @@ export { useCart } from './cart';
 export { useConfig } from './config';
 export {
     useData,
+    useIsPartial,
     useIsUnready,
+    useIsUnreadyPartial,
     useLoadData,
     useLoadMoreData,
     useNoData,

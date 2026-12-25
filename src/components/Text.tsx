@@ -10,10 +10,11 @@ export default function Text({
     children,
     loadingAware,
     notMoreLoading,
+    partial,
     submittingAware,
     ...props
 }: TextProps & ProcessProps) {
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}> 
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}> 
         <TextApp {...props}>{children}</TextApp>
     </ProcessIndicator>;
 }

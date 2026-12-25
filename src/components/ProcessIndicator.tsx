@@ -2,7 +2,7 @@
  * https://github.com/atmulyana/expressCartMobile
  */
 import { useMount } from '@/hooks';
-import { useIsUnready } from '@/hooks/contexts/data';
+import { useIsUnready, useIsUnreadyPartial } from '@/hooks/contexts/data';
 import { useSubmitState } from '@/hooks/contexts/form';
 import { useIsDarkMode } from '@/hooks/styles';
 import { extractImageStyle, extractTextStyle } from '@/libs/style';
@@ -39,13 +39,59 @@ type ChildrenProps = {
 
 const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
 
-function useIsSubmitting(_?: boolean) {
+function useIsLoadingOnce() {
+    return useIsUnready(true);
+}
+
+function useIsLoadingPage() {
+    return useIsUnready(false, false);
+}
+
+function useIsLoadingOncePage() {
+    return useIsUnready(true, false);
+}
+
+function useIsLoadingOncePartial() {
+    return useIsUnreadyPartial(true);
+}
+
+function useIsSubmitting() {
     const [isSubmitting] = useSubmitState();
     return isSubmitting;
 }
 
-function useIsStillProcess(notMoreLoading?: boolean) {
-    const isUnready = useIsUnready(notMoreLoading);
+function useIsStillProcess() {
+    const isUnready = useIsUnready();
+    const [isSubmitting] = useSubmitState();
+    return isUnready || isSubmitting;
+}
+
+function useIsStillProcessOnce() {
+    const isUnready = useIsUnready(true);
+    const [isSubmitting] = useSubmitState();
+    return isUnready || isSubmitting;
+}
+
+function useIsStillProcessPage() {
+    const isUnready = useIsUnready(false, false);
+    const [isSubmitting] = useSubmitState();
+    return isUnready || isSubmitting;
+}
+
+function useIsStillProcessOncePage() {
+    const isUnready = useIsUnready(true, false);
+    const [isSubmitting] = useSubmitState();
+    return isUnready || isSubmitting;
+}
+
+function useIsStillProcessPartial() {
+    const isUnready = useIsUnreadyPartial();
+    const [isSubmitting] = useSubmitState();
+    return isUnready || isSubmitting;
+}
+
+function useIsStillProcessOncePartial() {
+    const isUnready = useIsUnreadyPartial(true);
     const [isSubmitting] = useSubmitState();
     return isUnready || isSubmitting;
 }
@@ -57,18 +103,41 @@ export default function ProcessIndicator<
     loadingAware,
     notMoreLoading,
     paddingForText,
+    partial = true,
     submittingAware,
 }: {
     children: React.ReactElement<P>,
     paddingForText?: boolean,
 } & ProcessProps) {
-    const useIsProcessing = loadingAware && submittingAware ? useIsStillProcess :
-        loadingAware ? useIsUnready : //** TO BE REVIEWED: `noPartial` parameter is always falsy (considered there is a partial `Content`) **/
+    const useIsProcessing = (
+        loadingAware && submittingAware ? (
+            notMoreLoading ? (
+                partial == 'only'   ? useIsStillProcessOncePartial :
+                partial             ? useIsStillProcessOnce :
+                /*!partial ?*/        useIsStillProcessOncePage
+            ) : (
+                partial == 'only'   ? useIsStillProcessPartial :
+                partial             ? useIsStillProcess :
+                /*!partial ?*/        useIsStillProcessPage
+            )
+        ) :
+        loadingAware ? (
+            notMoreLoading ? (
+                partial == 'only'   ? useIsLoadingOncePartial :
+                partial             ? useIsLoadingOnce :
+                /*!partial ?*/        useIsLoadingOncePage
+            ) : (
+                partial == 'only'   ? useIsUnreadyPartial :
+                partial             ? useIsUnready :
+                /*!partial ?*/        useIsLoadingPage
+            )
+        ) :
         submittingAware ? useIsSubmitting :
-        null;
+        null
+    );
 
     if (useIsProcessing) {
-        return <SkeletonPlaceholder notMoreLoading={notMoreLoading} paddingForText={paddingForText} useIsProcessing={useIsProcessing}>
+        return <SkeletonPlaceholder paddingForText={paddingForText} useIsProcessing={useIsProcessing}>
             {children}
         </SkeletonPlaceholder>
     }
@@ -77,14 +146,12 @@ export default function ProcessIndicator<
 
 function SkeletonPlaceholder<P extends ChildrenProps>({
     children,
-    notMoreLoading,
     paddingForText,
     useIsProcessing,
 }: {
     children: React.ReactElement<P>,
-    notMoreLoading?: boolean,
     paddingForText?: boolean,
-    useIsProcessing: (notMoreLoading?: boolean) => boolean,
+    useIsProcessing: () => boolean,
 }) {
     const {
         key,
@@ -145,7 +212,7 @@ function SkeletonPlaceholder<P extends ChildrenProps>({
         return [styles, zIndex];
     }, [component, style, paddingForText]); //eslint-disable-line react-hooks/preserve-manual-memoization -- `component` is equivalent to `Component`
 
-    const isReady = !useIsProcessing(notMoreLoading);
+    const isReady = !useIsProcessing();
     const [layout, setLayout] = React.useState<LayoutRectangle | null>(null);
     const onLayout = React.useCallback((ev: LayoutChangeEvent) => {
         setLayout(ev.nativeEvent.layout);

@@ -26,6 +26,7 @@ const InputText = forwardRef(function InputText(
         multiline,
         numberOfLines = 5,
         onValueChange,
+        partial,
         style,
         submittingAware,
         ...props
@@ -49,7 +50,7 @@ const InputText = forwardRef(function InputText(
         ];
     }, [styles, multiline, numberOfLines, style]);
     
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <RNInput
             placeholderTextColor={colors.disabled}
             {...props}

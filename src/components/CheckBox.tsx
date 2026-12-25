@@ -47,6 +47,7 @@ const Input = forwardRef(function Input(
         disabled,
         loadingAware,
         notMoreLoading,
+        partial,
         style,
         submittingAware,
         value = false,
@@ -70,7 +71,7 @@ const Input = forwardRef(function Input(
         ];
     }, [colors, disabled, style, value]);
     
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <View style={boxStyle}>
             {value && <Icon name="check" style={chkStyles.check} />}
             <Switch {...props} disabled={disabled} ref={ref} style={chkStyles.switch} value={value} />

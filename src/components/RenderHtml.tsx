@@ -12,6 +12,7 @@ const RenderHtml = React.memo(function RenderHtml({
     html,
     loadingAware,
     notMoreLoading,
+    partial,
     submittingAware,
 }: {
     html: string,
@@ -19,7 +20,7 @@ const RenderHtml = React.memo(function RenderHtml({
     const cntWidth = useContentWidth();
     const styles = useStyles();
 
-    return <ProcessIndicator loadingAware={loadingAware} notMoreLoading={notMoreLoading} submittingAware={submittingAware}>
+    return <ProcessIndicator {...{loadingAware, notMoreLoading, partial, submittingAware}}>
         <RNRenderHtml
             contentWidth={cntWidth}
             baseStyle={styles.text as any}

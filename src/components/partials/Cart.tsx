@@ -8,7 +8,7 @@ import {
     Icon,
     Image,
     IntegerSpinner,
-    ListContent,
+    ListContentPartial,
     Notification,
     SubmittingIndicator,
     Text,
@@ -25,7 +25,6 @@ import {
     useStyles
 } from '@/hooks';
 import { setCart } from '@/hooks/cart';
-import { DataProvider } from '@/hooks/contexts/data';
 import { confirmModal } from '@/libs/alert';
 import { currencySymbol, digitCount, formatAmount } from '@/libs/number-datetime';
 import baseStyles, { arrayStyle } from '@/styles';
@@ -159,7 +158,7 @@ const Item = React.memo(function Item({
             <Image uri={data.productImage} />
         </View>
         <View style={cartStyles.itemInfo}>
-            <ContentLink href={data.link} onPress={() => nav.closeCart()} style={styles.para4}>
+            <ContentLink href={`/product/${data.link}`} onPress={() => nav.closeCart()} style={styles.para4}>
                 <Text>{data.title}</Text>
             </ContentLink>
             {!!data.variantId &&
@@ -286,12 +285,10 @@ const CartContent = React.memo(function CartContent({
         onCartEmpty(itemIds.length < 1);
     }, [itemIds.length]);
 
-    const CartComp = ListContent<string>;
+    const CartComp = ListContentPartial<string>;
     return <CartComp
-        autoLoad={refreshable}
-        data={itemIds}
-        dataDefault={cart}
-        dataSource={cart}
+        autoLoad={false}
+        dataSource={itemIds}
         extraData={renderItem}
         keyExtractor={noChange}
         ListEmptyComponent={CartListEmpty}
@@ -300,7 +297,6 @@ const CartContent = React.memo(function CartContent({
         ListFooterComponent={itemIds.length > 0 ? CartListFooter : null}
         ListFooterComponentStyle={null}
         ListFooterComponentStyleLoading={null}
-        partial
         renderItem={renderItem}
         url={refreshable ? '/checkout/cartdata' : undefined}
     />;
@@ -343,7 +339,7 @@ export default function Cart({
     showCheckoutButton?: boolean,
     showClearButton?: boolean,
 }) {
-    const [data, isLoading, url, isDataUnset] = useData();
+    const [data, isLoading, , isDataUnset] = useData<any>(undefined, undefined, false);
     const isDisplayed = useIsFocused();
     const lang = useLang();
     const nav = useNavHelpers();
@@ -380,9 +376,8 @@ export default function Cart({
                 isSubmitting={isSubmitting}
                 refreshable={refreshable}
                 readOnly={readOnly ?? data?.cartReadOnly ?? (
-                    url === null //when `ListContent` in `CartContent` updated data using `dataSource` (static data)
-                    || isLoading //still loading data from server
-                    || isDataUnset //data is uninitialized (still not set from server or static `dataSource`)
+                    isLoading || //still loading data from server
+                    isDataUnset //data is uninitialized (still not set from server or static `dataSource`)
                 )}
                 setCartEmpty={setCartEmpty}
                 submit={submit}
@@ -417,12 +412,12 @@ export default function Cart({
 export function SideCart() {
     const nav = useNavHelpers();
     
-    return <DataProvider>
+    return <>
         <View style={cartStyles.close}>
             <Button onPress={() => nav.closeCart()}>
                 <Icon name="x" size={16} />
             </Button>
         </View>
         <Cart refreshable />
-    </DataProvider>;
+    </>;
 }
