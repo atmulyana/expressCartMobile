@@ -1,7 +1,7 @@
 /**
  * https://github.com/atmulyana/expressCartMobile
  */
-import type { HttpReject, HttpUrl, UrlPath } from '@/types';
+import type { HttpError, HttpReject, HttpUrl, UrlPath } from '@/types';
 import CookieManager from '@preeternal/react-native-cookie-manager';
 import { emptyObject, isPlainObject } from 'javascript-common';
 import { Alert } from 'react-native';
@@ -9,7 +9,7 @@ import lang from './lang';
 
 const SERVER: HttpUrl = 'http://192.168.56.1:3000';
 
-export const serverUrl = (url: UrlPath) => SERVER + url.replaceAll('\\', '/') as HttpUrl;
+export const serverUrl = (url: UrlPath | '') => SERVER + url.replaceAll('\\', '/') as HttpUrl;
 
 export async function callServer(
     url: UrlPath | HttpUrl,
@@ -31,10 +31,11 @@ export async function callServer(
     };
     
     const error = (reject: HttpReject, message: string) => {
-        let err = {
-            status: xhr.status,
+        let err: HttpError = {
             data: getResponse(),
             handled: false,
+            method: data ? 'POST' : 'GET',
+            status: xhr.status,
         };
         reject(err);
         //using setTimeout is to make sure that err.handled is already updated

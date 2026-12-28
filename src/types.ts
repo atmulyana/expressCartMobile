@@ -5,6 +5,7 @@ import type { InputRef, Rules, ValidationOption } from "@react-input-validator/n
 import type { ExternalPathString, Href, HrefObject, RelativePathString } from "expo-router";
 
 export type Config = {
+    baseUrl: string,
     currencySymbol: string,
     productsPerRow: 1 | 2 | 3 | 4,
     productsPerPage: number,
@@ -61,6 +62,7 @@ export type HookListener = () => void;
 export type HttpError = {
     data?: any,
     handled: boolean,
+    method?: 'GET' | 'POST',
     status: number,
     valid?: boolean,
 };

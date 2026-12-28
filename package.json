@@ -5,7 +5,7 @@
   "dependencies": {
     "@builder.io/react-native-render-html": "^6.3.4",
     "@expo/ui": "~57.0.26",
-    "@preeternal/react-native-cookie-manager": "^6.4.0",
+    "@preeternal/react-native-cookie-manager": "^6.4.1",
     "@react-input-validator/native": "^2.0.0",
     "@react-native-vector-icons/feather": "^13.1.2",
     "expo": "~57.0.34",
@@ -39,6 +39,7 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.0",
+    "react-native-webview": "13.16.1",
     "react-native-worklets": "0.10.1",
     "rn-cc-input": "^0.1.1",
     "rn-flex-image": "^1.0.0",

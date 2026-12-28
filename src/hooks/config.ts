@@ -7,6 +7,7 @@ import { emptyArray, emptyObject, emptyString } from 'javascript-common';
 import React from 'react';
 
 const {getData, subscribe, updateStrict: setConfig} = createHookStore<Config>({
+    baseUrl: emptyString,
     currencySymbol: '$',
     productsPerRow: 3,
     productsPerPage: 6,
