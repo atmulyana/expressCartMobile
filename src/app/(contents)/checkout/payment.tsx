@@ -73,9 +73,6 @@ const payStyles = StyleSheet.create({
     discBox: {
         overflow: 'visible',
     },
-    flex2: {
-        flex: 2,
-    },
 });
 
 export default function CheckoutPayment() {
@@ -248,7 +245,7 @@ function PaymentInfo() {
         </Box>
                 
         <Box style={styles.array('flexRow', 'm0')}>
-            <Text style={payStyles.flex2}>{cart.shippingMessage}</Text>
+            <Text style={styles.flex2}>{cart.shippingMessage}</Text>
             {cart.totalCartShipping > 0 &&
                 <Text style={styles.flex1}>{currencySymbol(config.currencySymbol)}{formatAmount(cart.totalCartShipping)}</Text>}
             <ContentLink

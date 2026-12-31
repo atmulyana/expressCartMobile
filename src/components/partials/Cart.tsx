@@ -69,9 +69,6 @@ const cartStyles = StyleSheet.create({
         flex: 2,
         justifyContent:'center',
     },
-    itemQty: {
-        flex: 3,
-    }
 });
 
 const Item = React.memo(function Item({
@@ -173,7 +170,7 @@ const Item = React.memo(function Item({
                     max={maxQty}
                     maxLength={qtyLength}
                     value={qty.value} //editable={false}
-                    style={cartStyles.itemQty}
+                    style={styles.flex3}
                     onValueChange={quantity => setQty({value: quantity ?? 1, toSubmit: true})}
                     onExceedMax={onExceedMax}
                 />

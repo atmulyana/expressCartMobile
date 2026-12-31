@@ -97,3 +97,5 @@ const Notification: TNotificationComponent = Object.assign(NotificationComponent
     errorHandler,
 }) as any as TNotificationComponent;
 export default Notification;
+
+export { Duration };

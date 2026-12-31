@@ -25,8 +25,9 @@ export async function callServer(
     const getResponse = () => {
         let data = isJson() ? JSON.parse(xhr.responseText) : {message: xhr.responseText};
         data.responseURL = xhr.responseURL ? new URL(xhr.responseURL) : null;
-        data.responseRedirected = xhr.responseURL != url
-            && url?.startsWith(SERVER); //don't care if it's URL of outside
+        data.responseRedirected = (data.responseURL && xhr.responseURL != url
+            && url?.startsWith(SERVER) //don't care if it's URL of outside
+        );
         return data;
     };
     

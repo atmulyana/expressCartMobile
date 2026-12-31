@@ -354,7 +354,7 @@ export default function ProductInfo() {
                         min={1}
                         name='productQuantity'
                         onExceedMax={() => {
-                            Notification.warning(`Exceeds maximum quantity: ${config.maxQuantity}`);
+                            Notification.warning(`${lang('Exceeds maximum quantity')}: ${config.maxQuantity}`);
                         }}
                         style={baseStyles.para8}
                         value={1}

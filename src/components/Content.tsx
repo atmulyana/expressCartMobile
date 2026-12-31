@@ -12,14 +12,16 @@ import {
     useStyles
 } from "@/hooks";
 import { setRefresher } from "@/hooks/navigation";
+import lang from '@/libs/lang';
 import { isUrlPath } from "@/libs/server";
 import { relogin } from "@/libs/session";
 import type { DataReadyCallback, DataSource, HttpReject, UrlPath } from '@/types';
-import { useIsFocused, useNavigation } from "expo-router";
+import { useFocusEffect, useIsFocused, useNavigation } from "expo-router";
 import { emptyObject, emptyString, isPlainObject, noop } from "javascript-common";
 import React from 'react';
-import { RefreshControl, ScrollView, type ScrollViewProps } from "react-native";
+import { BackHandler, RefreshControl, ScrollView, type ScrollViewProps } from "react-native";
 import { extRefCallback } from 'reactjs-common';
+import Notification, { Duration } from "./Notification";
 
 export type ContentRef = {
     loadData: () => Promise<any>,
@@ -32,6 +34,33 @@ console.error = (message, ...optinalParams) => {
     if (typeof(message) == 'string' && message.startsWith('VirtualizedLists should never be nested')) return; 
     _logError(message, ...optinalParams);
 };
+
+function BackHandlerHook() {
+    const nav = useNavHelpers();
+
+    useFocusEffect(React.useCallback(() => {
+        let noBack = false;
+        const onBackPress = () => {
+            if (nav.canGoBack()) {
+                noBack = false;
+            }
+            else if (!noBack) {
+                Notification.warning(lang("Press 'Back' again to exit!"));
+                noBack = true;
+                setTimeout(() => noBack = false, Duration.short);
+            }
+            else {
+                BackHandler.exitApp();
+            }
+            return noBack;
+        };
+    
+        const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+        return () => subscription.remove();
+    }, [nav]));
+
+    return null;
+}
 
 export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     authenticated = false,
@@ -167,6 +196,7 @@ export default function Content<P extends ScrollViewProps = ScrollViewProps>({
     );
 
     return <>
+        <BackHandlerHook />
         {/* <Stack.Screen
             dangerouslySingular={() => path}
             options={{

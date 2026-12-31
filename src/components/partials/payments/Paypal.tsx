@@ -6,6 +6,7 @@ import { useConfig, useLang, useMount, useNavHelpers, useRefCallback, useStyles,
 import { serverUrl } from '@/libs/server';
 import { PaymentConfig } from '@/types';
 import CookieManager, { type Cookie } from '@preeternal/react-native-cookie-manager';
+import { str } from '@react-input-validator/native';
 import { emptyArray, emptyString } from 'javascript-common';
 import React from 'react';
 import { Alert, Modal } from 'react-native';
@@ -81,7 +82,7 @@ export default function Paypal({paymentConfig}: {paymentConfig: PaymentConfig}) 
             pressedStyle={styles.get('btn-success')}
             style={styles.array('btn-outline-success', 'start')}
             submittingAware
-        >{lang('Pay with PayPal')}</Button>
+        >{str(lang('Pay with ${method}'), {method: 'Paypal'})}</Button>
         <Modal
             onDismiss={() => setState({inProcess: false})}
             onShow={() => setState({inProcess: true})}

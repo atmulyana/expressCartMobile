@@ -7,6 +7,7 @@
     "@expo/ui": "~57.0.26",
     "@preeternal/react-native-cookie-manager": "^6.4.1",
     "@react-input-validator/native": "^2.0.0",
+    "@react-native-clipboard/clipboard": "^1.17.2",
     "@react-native-vector-icons/feather": "^13.1.2",
     "expo": "~57.0.34",
     "expo-asset": "~57.0.22",

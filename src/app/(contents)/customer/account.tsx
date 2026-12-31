@@ -202,7 +202,7 @@ function OrderItem({
         <RowBox style={isDark ? accStyles.titleDark : accStyles.title}>
             <View style={accStyles.titleText}>
                 <Text loadingAware={isLoadingAware}>OrderId: {data._id}</Text>
-                <Text loadingAware={isLoadingAware}>Date: {formatDate(data.orderDate)}</Text>
+                <Text loadingAware={isLoadingAware}>{lang('Date')}: {formatDate(data.orderDate)}</Text>
             </View>
             <Button
                 disabled={isLoadingAware}
@@ -215,7 +215,7 @@ function OrderItem({
             <Box style={styles.array('p0','m0')}>
                 <RowText
                     label="Order status"
-                    value={<Text style={styles.get(`txt-${getStatusColor(data.orderStatus)}`) as TextStyle}>{data.orderStatus}</Text>}
+                    value={<Text style={styles.get(`txt-${getStatusColor(data.orderStatus)}`) as TextStyle}>{lang(data.orderStatus)}</Text>}
                 />
                 <Separator />
                 <RowText label="Order date" value={formatDate(data.orderDate)} />

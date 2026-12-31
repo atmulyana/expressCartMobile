@@ -67,6 +67,12 @@ const baseStyles = StyleSheet.create({
     flex1: {
         flex: 1,
     },
+    flex2: {
+        flex: 2,
+    },
+    flex3: {
+        flex: 3,
+    },
     flexGrow: {
         flexGrow: 1,
         flexShrink: 0,
